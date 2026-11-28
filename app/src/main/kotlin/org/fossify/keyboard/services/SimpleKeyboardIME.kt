@@ -19,6 +19,13 @@ import android.text.InputType.TYPE_CLASS_TEXT
 import android.text.InputType.TYPE_MASK_CLASS
 import android.text.InputType.TYPE_MASK_VARIATION
 import android.text.InputType.TYPE_NULL
+import android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+import android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+import android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+import android.text.InputType.TYPE_TEXT_VARIATION_URI
+import android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+import android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
+import android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
 import android.text.TextUtils
 import android.util.Size
 import android.view.KeyEvent
@@ -80,6 +87,7 @@ import org.fossify.keyboard.helpers.LANGUAGE_BELARUSIAN_CYRL
 import org.fossify.keyboard.helpers.LANGUAGE_BELARUSIAN_LATN
 import org.fossify.keyboard.helpers.LANGUAGE_BENGALI
 import org.fossify.keyboard.helpers.LANGUAGE_BENGALI_BSTI
+import org.fossify.keyboard.helpers.LANGUAGE_BENGALI_PHONETIC
 import org.fossify.keyboard.helpers.LANGUAGE_BULGARIAN
 import org.fossify.keyboard.helpers.LANGUAGE_CENTRAL_KURDISH
 import org.fossify.keyboard.helpers.LANGUAGE_CHUVASH
@@ -123,6 +131,7 @@ import org.fossify.keyboard.helpers.SHOW_KEY_BORDERS
 import org.fossify.keyboard.helpers.SHOW_NUMBERS_ROW
 import org.fossify.keyboard.helpers.ShiftState
 import org.fossify.keyboard.helpers.VOICE_INPUT_METHOD
+import org.fossify.keyboard.helpers.BanglaPhoneticEngine
 import org.fossify.keyboard.helpers.cachedVNTelexData
 import org.fossify.keyboard.interfaces.OnKeyboardActionListener
 import org.fossify.keyboard.views.MyKeyboardView
@@ -155,6 +164,9 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     private var switchToLetters = false
     private var breakIterator: BreakIterator? = null
 
+    private val banglaPhoneticBuffer = StringBuilder()
+    private var banglaPhoneticRenderedLength = 0
+
     private lateinit var binding: KeyboardViewKeyboardBinding
 
     override fun onInitializeInterface() {
@@ -183,6 +195,11 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         }
     }
 
+    override fun onFinishInputView(finishingInput: Boolean) {
+        finishBanglaPhonetic()
+        super.onFinishInputView(finishingInput)
+    }
+
     override fun onPress(primaryCode: Int) {
         if (primaryCode != 0) {
             keyboardView?.performKeypressFeedback(primaryCode)
@@ -190,6 +207,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     }
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
+        finishBanglaPhonetic()
         super.onStartInput(attribute, restarting)
         inputTypeClass = attribute!!.inputType and TYPE_MASK_CLASS
         inputTypeClassVariation = attribute.inputType and TYPE_MASK_VARIATION
@@ -252,6 +270,31 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         return true
     }
 
+    private fun banglaPhoneticActive(): Boolean {
+        return config.keyboardLanguage == LANGUAGE_BENGALI_PHONETIC &&
+            inputTypeClass == TYPE_CLASS_TEXT &&
+            inputTypeClassVariation !in setOf(
+                TYPE_TEXT_VARIATION_URI,
+                TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+                TYPE_TEXT_VARIATION_PASSWORD,
+                TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+                TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                TYPE_NUMBER_VARIATION_PASSWORD
+            )
+    }
+
+    private fun finishBanglaPhonetic() {
+        if (banglaPhoneticBuffer.isNotEmpty()) {
+            val inputConnection = currentInputConnection
+            banglaPhoneticBuffer.clear()
+            banglaPhoneticRenderedLength = 0
+            inputConnection?.finishComposingText()
+        } else {
+            banglaPhoneticRenderedLength = 0
+        }
+    }
+
     override fun onKey(code: Int) {
         val inputConnection = currentInputConnection
         if (keyboard == null || inputConnection == null) {
@@ -264,6 +307,23 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
 
         when (code) {
             MyKeyboard.KEYCODE_DELETE -> {
+                if (banglaPhoneticActive() && banglaPhoneticBuffer.isNotEmpty()) {
+                    val previousRenderedLength = banglaPhoneticRenderedLength
+                    banglaPhoneticBuffer.deleteCharAt(banglaPhoneticBuffer.length - 1)
+                    val end = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text?.length ?: 0
+                    if (banglaPhoneticBuffer.isEmpty()) {
+                        inputConnection.setComposingRegion(end - previousRenderedLength, end)
+                        inputConnection.setComposingText("", 1)
+                        inputConnection.finishComposingText()
+                        banglaPhoneticRenderedLength = 0
+                    } else {
+                        val bangla = BanglaPhoneticEngine.transliterate(banglaPhoneticBuffer.toString())
+                        inputConnection.setComposingRegion(end - previousRenderedLength, end)
+                        inputConnection.setComposingText(bangla, 1)
+                        banglaPhoneticRenderedLength = bangla.length
+                    }
+                    return
+                }
                 val selectedText = inputConnection.getSelectedText(0)
                 if (TextUtils.isEmpty(selectedText)) {
                     val count = getCountToDelete(inputConnection)
@@ -286,10 +346,10 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
                 } else {
                     val keyboardXml = if (keyboardMode == KEYBOARD_SYMBOLS) {
                         keyboardMode = KEYBOARD_SYMBOLS_SHIFT
-                        R.xml.keys_symbols_shift
+                        getSymbolsLayout(isShifted = true)
                     } else {
                         keyboardMode = KEYBOARD_SYMBOLS
-                        R.xml.keys_symbols
+                        getSymbolsLayout()
                     }
                     keyboard = constructKeyboard(keyboardXml, enterKeyType)
                     keyboardView!!.setKeyboard(keyboard!!)
@@ -298,6 +358,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
             }
 
             MyKeyboard.KEYCODE_ENTER -> {
+                finishBanglaPhonetic()
                 val imeOptionsActionId = getImeOptionsActionId()
                 if (imeOptionsActionId != IME_ACTION_NONE) {
                     inputConnection.performEditorAction(imeOptionsActionId)
@@ -308,12 +369,13 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
             }
 
             MyKeyboard.KEYCODE_SYMBOLS_MODE_CHANGE -> {
+                finishBanglaPhonetic()
                 val keyboardXML = if (keyboardMode == KEYBOARD_SYMBOLS || keyboardMode == KEYBOARD_SYMBOLS_SHIFT) {
                     keyboardMode = KEYBOARD_SYMBOLS_ALT
-                    R.xml.keys_symbols_alt
+                    getSymbolsLayout(isAlt = true)
                 } else {
                     keyboardMode = KEYBOARD_SYMBOLS
-                    R.xml.keys_symbols
+                    getSymbolsLayout()
                 }
 
                 keyboard = constructKeyboard(keyboardXML, enterKeyType)
@@ -321,9 +383,10 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
             }
 
             MyKeyboard.KEYCODE_MODE_CHANGE -> {
+                finishBanglaPhonetic()
                 val keyboardXml = if (keyboardMode == KEYBOARD_LETTERS) {
                     keyboardMode = KEYBOARD_SYMBOLS
-                    R.xml.keys_symbols
+                    getSymbolsLayout()
                 } else {
                     keyboardMode = KEYBOARD_LETTERS
                     getKeyboardLayoutXML()
@@ -363,6 +426,22 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
                         codeChar = codeChar.toString().uppercase(Locale.forLanguageTag("tr")).single()
                     } else {
                         codeChar = Character.toUpperCase(codeChar)
+                    }
+                }
+
+                if (banglaPhoneticActive()) {
+                    val isBufferChar = (codeChar in 'a'..'z' || codeChar in 'A'..'Z' || codeChar in '0'..'9') ||
+                        codeChar in ".,$^:%/\\`;!?"
+                    if (isBufferChar) {
+                        banglaPhoneticBuffer.append(codeChar)
+                        val bangla = BanglaPhoneticEngine.transliterate(banglaPhoneticBuffer.toString())
+                        val end = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text?.length ?: 0
+                        inputConnection.setComposingRegion(end - banglaPhoneticRenderedLength, end)
+                        inputConnection.setComposingText(bangla, 1)
+                        banglaPhoneticRenderedLength = bangla.length
+                        return
+                    } else {
+                        finishBanglaPhonetic()
                     }
                 }
 
@@ -490,7 +569,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
 
             TYPE_CLASS_DATETIME -> {
                 keyboardMode = KEYBOARD_SYMBOLS
-                R.xml.keys_symbols
+                getSymbolsLayout()
             }
 
             else -> {
@@ -539,6 +618,18 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         }
     }
 
+    private fun getSymbolsLayout(isShifted: Boolean = false, isAlt: Boolean = false): Int {
+        if (config.keyboardLanguage == LANGUAGE_BENGALI_PHONETIC) {
+            return R.xml.keys_symbols_bengali_phonetic
+        }
+
+        return when {
+            isAlt -> R.xml.keys_symbols_alt
+            isShifted -> R.xml.keys_symbols_shift
+            else -> R.xml.keys_symbols
+        }
+    }
+
     private fun getKeyboardLayoutXML(): Int {
         return when (baseContext.config.keyboardLanguage) {
             LANGUAGE_ARABIC -> R.xml.keys_letters_arabic
@@ -546,6 +637,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
             LANGUAGE_BELARUSIAN_LATN -> R.xml.keys_letters_belarusian_latn
             LANGUAGE_BENGALI -> R.xml.keys_letters_bengali
             LANGUAGE_BENGALI_BSTI -> R.xml.keys_letters_bengali_bsti
+            LANGUAGE_BENGALI_PHONETIC -> R.xml.keys_letters_bengali_phonetic
             LANGUAGE_BULGARIAN -> R.xml.keys_letters_bulgarian
             LANGUAGE_CENTRAL_KURDISH -> R.xml.keys_letters_central_kurdish
             LANGUAGE_CHUVASH -> R.xml.keys_letters_chuvash
