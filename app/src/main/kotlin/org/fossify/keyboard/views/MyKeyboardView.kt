@@ -89,6 +89,8 @@ import org.fossify.keyboard.helpers.AccessHelper
 import org.fossify.keyboard.helpers.EMOJI_SPEC_FILE_PATH
 import org.fossify.keyboard.helpers.EmojiData
 import org.fossify.keyboard.helpers.KeyboardFeedbackManager
+import org.fossify.keyboard.helpers.BstiLayout
+import org.fossify.keyboard.helpers.LANGUAGE_BENGALI_BSTI
 import org.fossify.keyboard.helpers.LANGUAGE_TURKISH_Q
 import org.fossify.keyboard.helpers.LANGUAGE_VIETNAMESE_TELEX
 import org.fossify.keyboard.helpers.LANGUAGE_VN_TELEX
@@ -586,6 +588,12 @@ class MyKeyboardView @JvmOverloads constructor(
 
     private fun adjustCase(label: CharSequence): CharSequence? {
         var newLabel: CharSequence? = label
+        if (context.config.keyboardLanguage == LANGUAGE_BENGALI_BSTI && isShifted()) {
+            val labelStr = label.toString()
+            if (BstiLayout.SHIFT_OF.containsKey(labelStr)) {
+                return BstiLayout.output(labelStr, true)
+            }
+        }
         if (
             !newLabel.isNullOrEmpty()
             && mKeyboard!!.mShiftState != ShiftState.OFF
@@ -1002,7 +1010,7 @@ class MyKeyboardView @JvmOverloads constructor(
         if (index != NOT_A_KEY && index in mKeys.indices) {
             val key = mKeys[index]
             getPressedKeyIndex(x, y)
-            mOnKeyboardActionListener!!.onKey(key.code)
+            mOnKeyboardActionListener!!.onKey(key.code, key.label?.toString())
             mLastTapTime = eventTime
         }
     }
@@ -1244,7 +1252,13 @@ class MyKeyboardView @JvmOverloads constructor(
                 mPopupY = popupKey.y
 
                 // Use popupCharacters length if available, otherwise use actual key count from the loaded keyboard
-                val popupKeyCount = popupKey.popupCharacters?.length ?: mMiniKeyboard!!.mKeys.size
+                val popupKeyCount = popupKey.popupCharacters?.let { chars ->
+                    if (chars.contains('|')) {
+                        chars.toString().split('|').count { it.isNotEmpty() }
+                    } else {
+                        chars.length
+                    }
+                } ?: mMiniKeyboard!!.mKeys.size
                 val widthToUse = mMiniKeyboardContainer!!.measuredWidth - (popupKeyCount / 2) * popupKeyWidth
                 mPopupX = mPopupX + popupKeyWidth - widthToUse
                 mPopupY -= mMiniKeyboardContainer!!.measuredHeight
@@ -1356,7 +1370,7 @@ class MyKeyboardView @JvmOverloads constructor(
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     mMiniKeyboard?.mKeys?.firstOrNull { it.focused }?.apply {
-                        mOnKeyboardActionListener!!.onKey(code)
+                        mOnKeyboardActionListener!!.onKey(code, label?.toString())
                     }
                     mMiniKeyboardSelectedKeyIndex = -1
                     dismissPopupKeyboard()

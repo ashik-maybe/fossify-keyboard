@@ -86,6 +86,7 @@ import org.fossify.keyboard.helpers.LANGUAGE_ARABIC
 import org.fossify.keyboard.helpers.LANGUAGE_BELARUSIAN_CYRL
 import org.fossify.keyboard.helpers.LANGUAGE_BELARUSIAN_LATN
 import org.fossify.keyboard.helpers.LANGUAGE_BENGALI
+import org.fossify.keyboard.helpers.BstiLayout
 import org.fossify.keyboard.helpers.LANGUAGE_BENGALI_BSTI
 import org.fossify.keyboard.helpers.LANGUAGE_BENGALI_PHONETIC
 import org.fossify.keyboard.helpers.banglaPhoneticFieldAllowed
@@ -299,7 +300,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         }
     }
 
-    override fun onKey(code: Int) {
+    override fun onKey(code: Int, label: String?) {
         val inputConnection = currentInputConnection
         if (keyboard == null || inputConnection == null) {
             return
@@ -433,6 +434,9 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
                     }
                 }
 
+                val pressedLabel = label?.takeIf { it.isNotEmpty() } ?: code.toChar().toString()
+                val bstiCommitText = if (config.keyboardLanguage == LANGUAGE_BENGALI_BSTI) BstiLayout.output(pressedLabel, keyboard?.mShiftState != ShiftState.OFF) else null
+
                 if (banglaPhoneticActive()) {
                     val isBufferChar = (codeChar in 'a'..'z' || codeChar in 'A'..'Z' || codeChar in '0'..'9') ||
                         codeChar in ".,$^:%/\\`;!?"
@@ -453,7 +457,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
                 // However, avoid doing that in cases when the EditText for example requires numbers as the input.
                 // We can detect that by the text not changing on pressing Space.
                 if (keyboardMode != KEYBOARD_LETTERS && inputTypeClass == TYPE_CLASS_TEXT && code == MyKeyboard.KEYCODE_SPACE) {
-                    inputConnection.commitText(codeChar.toString(), 1)
+                    inputConnection.commitText(bstiCommitText ?: codeChar.toString(), 1)
                     val newText = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text
                     if (originalText != newText) {
                         switchToLetters = keyboardMode != KEYBOARD_SYMBOLS_ALT
@@ -479,13 +483,13 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
                                         return
                                     }
                                 }
-                                inputConnection.commitText(codeChar.toString(), 1)
+                                inputConnection.commitText(bstiCommitText ?: codeChar.toString(), 1)
                                 updateShiftKeyState()
                             }
                         }
 
                         else -> {
-                            inputConnection.commitText(codeChar.toString(), 1)
+                            inputConnection.commitText(bstiCommitText ?: codeChar.toString(), 1)
                             updateShiftKeyState()
                         }
                     }

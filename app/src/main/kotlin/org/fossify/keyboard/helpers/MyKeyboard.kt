@@ -309,7 +309,13 @@ class MyKeyboard {
         row.defaultHorizontalGap = mDefaultHorizontalGap
         mKeyboardHeightMultiplier = getKeyboardHeightMultiplier(context.config.keyboardHeightPercentage)
 
-        characters.forEach { character ->
+        val segments = if (characters.contains('|')) {
+            characters.toString().split('|').filter { it.isNotEmpty() }
+        } else {
+            characters.map { it.toString() }
+        }
+
+        segments.forEach { segment ->
             val key = Key(row)
             if (column >= MAX_KEYS_PER_MINI_ROW) {
                 column = 0
@@ -321,8 +327,8 @@ class MyKeyboard {
 
             key.x = x
             key.y = y
-            key.label = character.toString()
-            key.code = character.code
+            key.label = segment
+            key.code = segment[0].code
             column++
             x += key.width + key.gap
             mKeys!!.add(key)

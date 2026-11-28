@@ -15,8 +15,9 @@ interface OnKeyboardActionListener {
     /**
      * Send a key press to the listener.
      * @param code this is the key that was pressed
+     * @param label the label of the key that was pressed, if available
      */
-    fun onKey(code: Int)
+    fun onKey(code: Int, label: String? = null)
 
     /**
      * Called when the finger has been lifted after pressing a key
