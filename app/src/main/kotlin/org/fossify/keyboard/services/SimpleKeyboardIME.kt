@@ -88,6 +88,7 @@ import org.fossify.keyboard.helpers.LANGUAGE_BELARUSIAN_LATN
 import org.fossify.keyboard.helpers.LANGUAGE_BENGALI
 import org.fossify.keyboard.helpers.LANGUAGE_BENGALI_BSTI
 import org.fossify.keyboard.helpers.LANGUAGE_BENGALI_PHONETIC
+import org.fossify.keyboard.helpers.banglaPhoneticFieldAllowed
 import org.fossify.keyboard.helpers.LANGUAGE_BULGARIAN
 import org.fossify.keyboard.helpers.LANGUAGE_CENTRAL_KURDISH
 import org.fossify.keyboard.helpers.LANGUAGE_CHUVASH
@@ -160,6 +161,9 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     private var keyboardMode = KEYBOARD_LETTERS
     private var inputTypeClass = TYPE_CLASS_TEXT
     private var inputTypeClassVariation = TYPE_CLASS_TEXT
+    private var inputHint: CharSequence? = null
+    private var inputFieldName: CharSequence? = null
+    private var inputPackageName: CharSequence? = null
     private var enterKeyType = IME_ACTION_NONE
     private var switchToLetters = false
     private var breakIterator: BreakIterator? = null
@@ -211,6 +215,9 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         super.onStartInput(attribute, restarting)
         inputTypeClass = attribute!!.inputType and TYPE_MASK_CLASS
         inputTypeClassVariation = attribute.inputType and TYPE_MASK_VARIATION
+        inputHint = attribute.hintText
+        inputFieldName = attribute.fieldName
+        inputPackageName = attribute.packageName
         enterKeyType = attribute.imeOptions and (IME_MASK_ACTION or IME_FLAG_NO_ENTER_ACTION)
         keyboard = createNewKeyboard()
         keyboardView?.setKeyboard(keyboard!!)
@@ -272,15 +279,12 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
 
     private fun banglaPhoneticActive(): Boolean {
         return config.keyboardLanguage == LANGUAGE_BENGALI_PHONETIC &&
-            inputTypeClass == TYPE_CLASS_TEXT &&
-            inputTypeClassVariation !in setOf(
-                TYPE_TEXT_VARIATION_URI,
-                TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
-                TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
-                TYPE_TEXT_VARIATION_PASSWORD,
-                TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-                TYPE_TEXT_VARIATION_WEB_PASSWORD,
-                TYPE_NUMBER_VARIATION_PASSWORD
+            banglaPhoneticFieldAllowed(
+                inputTypeClass,
+                inputTypeClassVariation,
+                inputHint,
+                inputFieldName,
+                inputPackageName
             )
     }
 
