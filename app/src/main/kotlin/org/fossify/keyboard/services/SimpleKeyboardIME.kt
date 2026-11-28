@@ -689,8 +689,8 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     }
 
     private fun getSymbolsLayout(isShifted: Boolean = false, isAlt: Boolean = false): Int {
-        if (config.keyboardLanguage == LANGUAGE_BENGALI_PHONETIC) {
-            return R.xml.keys_symbols_bengali_phonetic
+        if (config.keyboardLanguage == LANGUAGE_BENGALI_PHONETIC || config.keyboardLanguage == LANGUAGE_BENGALI_BSTI) {
+            return R.xml.keys_symbols_bengali
         }
 
         return when {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bengali (Phonetic) symbols layout: uses ৳ as the primary currency key. -->
+<!-- Bengali symbols layout with ৳ primary and $ popup (used by Bengali variants). -->
 <Keyboard xmlns:app="http://schemas.android.com/apk/res-auto">
     <Row>
         <Key

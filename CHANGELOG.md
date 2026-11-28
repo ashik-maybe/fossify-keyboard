@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added Bangla BSTI (Jatiya) keyboard layout
 - Added a Shift layer to the Bangla BSTI layout
 - Added Bengali (Phonetic) layout
+- Bengali (BSTI) now uses dari (।) as primary period and ৳ as primary currency with Latin popups
 
 ### Fixed
 - Use exact BSTI codepoints for the Jatiya layout
