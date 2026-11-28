@@ -171,4 +171,69 @@ class BanglaPhoneticFieldGuardTest {
             )
         )
     }
+
+    @Test
+    fun postalCodeAllowed() {
+        assertTrue(
+            banglaPhoneticFieldAllowed(
+                inputClass = InputType.TYPE_CLASS_TEXT,
+                variation = 0,
+                hint = "Postal code",
+                fieldName = "postal_code",
+                packageName = "org.example.app"
+            )
+        )
+    }
+
+    @Test
+    fun promoCodeAllowed() {
+        assertTrue(
+            banglaPhoneticFieldAllowed(
+                inputClass = InputType.TYPE_CLASS_TEXT,
+                variation = 0,
+                hint = "Promo code",
+                fieldName = "promo_code",
+                packageName = "org.example.app"
+            )
+        )
+    }
+
+    @Test
+    fun pinAllowed() {
+        assertTrue(
+            banglaPhoneticFieldAllowed(
+                inputClass = InputType.TYPE_CLASS_TEXT,
+                variation = 0,
+                hint = "PIN",
+                fieldName = "pin",
+                packageName = "org.example.app"
+            )
+        )
+    }
+
+    @Test
+    fun otpCodeFieldNameDenied() {
+        assertFalse(
+            banglaPhoneticFieldAllowed(
+                inputClass = InputType.TYPE_CLASS_TEXT,
+                variation = 0,
+                hint = "Code",
+                fieldName = "otpCode",
+                packageName = "org.example.app"
+            )
+        )
+    }
+
+    @Test
+    fun enterOtpDenied() {
+        assertFalse(
+            banglaPhoneticFieldAllowed(
+                inputClass = InputType.TYPE_CLASS_TEXT,
+                variation = 0,
+                hint = "Enter OTP",
+                fieldName = "otp_input",
+                packageName = "org.example.app"
+            )
+        )
+    }
 }

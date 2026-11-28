@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added Bengali (Phonetic) layout
 
 ### Fixed
+- Use exact BSTI codepoints for the Jatiya layout
+- Fixed popup key delimiter and width handling for Bangla layouts
+- Improved Bangla phonetic composing robustness
+- Fixed phonetic field guard false positives for fields such as postal code, promo code, and PIN
 - Fixed the letter ё being untypeable on the Russian keyboard; long-press the е key to type it ([#405])
 
 ## [1.9.1] - 2026-02-02

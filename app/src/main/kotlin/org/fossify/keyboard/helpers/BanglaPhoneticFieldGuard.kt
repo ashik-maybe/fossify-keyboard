@@ -11,8 +11,10 @@ private val BROWSER_PACKAGES = setOf(
 
 private val ADDRESS_TOKENS = listOf("address", "url", "search", "ঠিকানা")
 
+private val CAMEL_BOUNDARY = Regex("([a-z])([A-Z])")
+
 private val SENSITIVE_REGEX = Regex(
-    """(?<![a-z])(?:otp|one[ -]?time|verification|verify|code|pin)(?![a-z])|কোড|ওটিপি""",
+    """(?<![a-z])(?:otp|one[ -]?time|verification|verify)(?![a-z])|কোড|ওটিপি""",
     RegexOption.IGNORE_CASE
 )
 
@@ -49,14 +51,15 @@ fun banglaPhoneticFieldAllowed(
             if (isNotEmpty()) append(' ')
             append(fieldName)
         }
-    }.lowercase()
+    }
+    val normalized = CAMEL_BOUNDARY.replace(combined, "$1 $2").lowercase()
 
-    if (combined.isNotEmpty() && SENSITIVE_REGEX.containsMatchIn(combined)) {
+    if (normalized.isNotEmpty() && SENSITIVE_REGEX.containsMatchIn(normalized)) {
         return false
     }
 
     val pkg = packageName?.toString()?.lowercase()
-    if (pkg in BROWSER_PACKAGES && ADDRESS_TOKENS.any { it in combined }) {
+    if (pkg in BROWSER_PACKAGES && ADDRESS_TOKENS.any { it in normalized }) {
         return false
     }
 

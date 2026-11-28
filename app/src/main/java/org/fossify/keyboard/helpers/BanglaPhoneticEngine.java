@@ -24,12 +24,16 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Bangla Phonetic: an original, self-contained transliterator written for Simple Keyboard.
+ * Bangla phonetic transliterator for Fossify Keyboard.
+ *
+ * <p>The keymap follows the published Borno phonetic scheme from {@code BornoPhonetic.kt} by
+ * Wasi Master (wmkeyboard), MIT &mdash; see {@code THIRD_PARTY_NOTICES.md}. This Java
+ * implementation was written from the published keymap and observed behavior; no Kotlin source
+ * was copied. No dictionary, no suggestions, no Android dependencies.
  *
  * <p>Type Bangla the way it sounds. The behaviour is defined by the published cheat sheet:
  * capitals select a different letter (t/ত, T/ট), "o" after a consonant is the inherent vowel,
- * "O" writes ো, "rr" is the reph, and a backtick keeps two consonants apart. No dictionary,
- * no suggestions, no Android dependencies.
+ * "O" writes ো, "rr" is the reph, and a backtick keeps two consonants apart.
  */
 public final class BanglaPhoneticEngine {
 
