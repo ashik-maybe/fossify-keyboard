@@ -1252,13 +1252,8 @@ class MyKeyboardView @JvmOverloads constructor(
                 mPopupY = popupKey.y
 
                 // Use popupCharacters length if available, otherwise use actual key count from the loaded keyboard
-                val popupKeyCount = popupKey.popupCharacters?.let { chars ->
-                    if (chars.contains('|')) {
-                        chars.toString().split('|').count { it.isNotEmpty() }
-                    } else {
-                        chars.length
-                    }
-                } ?: mMiniKeyboard!!.mKeys.size
+                val popupKeyCount = popupKey.popupCharacters?.let { MyKeyboard.popupKeyCount(it) }
+                    ?: mMiniKeyboard!!.mKeys.size
                 val widthToUse = mMiniKeyboardContainer!!.measuredWidth - (popupKeyCount / 2) * popupKeyWidth
                 mPopupX = mPopupX + popupKeyWidth - widthToUse
                 mPopupY -= mMiniKeyboardContainer!!.measuredHeight
@@ -2005,9 +2000,9 @@ class MyKeyboardView @JvmOverloads constructor(
      * Returns: Popup Key width depends on popup keys count
      */
     private fun MyKeyboard.Key.calcKeyWidth(containerWidth: Int): Int {
-        val popupKeyCount = this.popupCharacters!!.length
+        val popupKeyCount = MyKeyboard.popupKeyCount(this.popupCharacters)
 
-        return if (popupKeyCount > containerWidth / this.width) {
+        return if (popupKeyCount > 0 && popupKeyCount > containerWidth / this.width) {
             containerWidth / popupKeyCount
         } else {
             this.width

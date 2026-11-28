@@ -73,6 +73,17 @@ class MyKeyboard {
         // Key roles for special keys
         const val KEY_ROLE_TOOLS = "tools"
 
+        const val POPUP_SEGMENT_DELIMITER = '\uE000'
+
+        fun popupKeyCount(chars: CharSequence?): Int {
+            if (chars == null) return 0
+            return if (chars.contains(POPUP_SEGMENT_DELIMITER)) {
+                chars.toString().split(POPUP_SEGMENT_DELIMITER).count { it.isNotEmpty() }
+            } else {
+                chars.length
+            }
+        }
+
         fun getDimensionOrFraction(a: TypedArray, index: Int, base: Int, defValue: Int): Int {
             val value = a.peekValue(index) ?: return defValue
             return when (value.type) {
@@ -309,8 +320,8 @@ class MyKeyboard {
         row.defaultHorizontalGap = mDefaultHorizontalGap
         mKeyboardHeightMultiplier = getKeyboardHeightMultiplier(context.config.keyboardHeightPercentage)
 
-        val segments = if (characters.contains('|')) {
-            characters.toString().split('|').filter { it.isNotEmpty() }
+        val segments = if (characters.contains(POPUP_SEGMENT_DELIMITER)) {
+            characters.toString().split(POPUP_SEGMENT_DELIMITER).filter { it.isNotEmpty() }
         } else {
             characters.map { it.toString() }
         }

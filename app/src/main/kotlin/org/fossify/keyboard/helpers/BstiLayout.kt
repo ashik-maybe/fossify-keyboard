@@ -12,7 +12,7 @@ object BstiLayout {
     val SHIFT_OF: Map<String, String> = linkedMapOf(
         // Row 1
         "ঙ" to "ং",
-        "য" to "য়",
+        "য" to "\u09DF",
         "ড" to "ঢ",
         "প" to "ফ",
         "ট" to "ঠ",
@@ -20,7 +20,7 @@ object BstiLayout {
         "জ" to "ঝ",
         "হ" to "ঞ",
         "গ" to "ঘ",
-        "ড়" to "ঢ়",
+        "\u09DC" to "\u09DD",
         // Row 2
         "ৃ" to "র্",
         "ু" to "ূ",
@@ -54,7 +54,7 @@ object BstiLayout {
         "ম" to "ঃ",
         // Shift layer: remaining independent vowels and high-frequency conjuncts.
         "ং" to "ঙ্ক",
-        "য়" to "ঞ্ঝ",
+        "\u09DF" to "ঞ্ঝ",
         "ছ" to "ঞ্ছ",
         "ঝ" to "জ্ঞ",
         "ঞ" to "ঞ্জ",
@@ -90,6 +90,6 @@ object BstiLayout {
             appendUnique(shifted)
             ALT_OF[shifted]?.let { appendUnique(it) }
         }
-        return result.joinToString("|")
+        return result.joinToString("\uE000")
     }
 }
