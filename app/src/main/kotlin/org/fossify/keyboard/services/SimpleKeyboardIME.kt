@@ -133,7 +133,10 @@ import org.fossify.keyboard.helpers.SHOW_KEY_BORDERS
 import org.fossify.keyboard.helpers.SHOW_NUMBERS_ROW
 import org.fossify.keyboard.helpers.ShiftState
 import org.fossify.keyboard.helpers.VOICE_INPUT_METHOD
+import org.fossify.keyboard.helpers.BanglaPhoneticAction
 import org.fossify.keyboard.helpers.BanglaPhoneticEngine
+import org.fossify.keyboard.helpers.banglaPhoneticComposingRange
+import org.fossify.keyboard.helpers.banglaPhoneticSelection
 import org.fossify.keyboard.helpers.cachedVNTelexData
 import org.fossify.keyboard.interfaces.OnKeyboardActionListener
 import org.fossify.keyboard.views.MyKeyboardView
@@ -170,6 +173,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     private var breakIterator: BreakIterator? = null
 
     private val banglaPhoneticBuffer = StringBuilder()
+    private var banglaPhoneticRendered = ""
     private var banglaPhoneticRenderedLength = 0
 
     private lateinit var binding: KeyboardViewKeyboardBinding
@@ -293,11 +297,26 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         if (banglaPhoneticBuffer.isNotEmpty()) {
             val inputConnection = currentInputConnection
             banglaPhoneticBuffer.clear()
+            banglaPhoneticRendered = ""
             banglaPhoneticRenderedLength = 0
             inputConnection?.finishComposingText()
         } else {
+            banglaPhoneticRendered = ""
             banglaPhoneticRenderedLength = 0
         }
+    }
+
+    private fun resetBanglaPhonetic() {
+        banglaPhoneticBuffer.clear()
+        banglaPhoneticRendered = ""
+        banglaPhoneticRenderedLength = 0
+    }
+
+    private fun banglaPhoneticEnd(ic: InputConnection): Int = ic.getTextBeforeCursor(4096, 0)?.length ?: 0
+
+    private fun banglaPhoneticBufferValid(ic: InputConnection): Boolean {
+        return banglaPhoneticRenderedLength == 0 ||
+            ic.getTextBeforeCursor(maxOf(1, banglaPhoneticRenderedLength), 0)?.toString() == banglaPhoneticRendered
     }
 
     override fun onKey(code: Int, label: String?) {
@@ -313,21 +332,32 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
         when (code) {
             MyKeyboard.KEYCODE_DELETE -> {
                 if (banglaPhoneticActive() && banglaPhoneticBuffer.isNotEmpty()) {
-                    val previousRenderedLength = banglaPhoneticRenderedLength
-                    banglaPhoneticBuffer.deleteCharAt(banglaPhoneticBuffer.length - 1)
-                    val end = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text?.length ?: 0
-                    if (banglaPhoneticBuffer.isEmpty()) {
-                        inputConnection.setComposingRegion(end - previousRenderedLength, end)
-                        inputConnection.setComposingText("", 1)
-                        inputConnection.finishComposingText()
-                        banglaPhoneticRenderedLength = 0
+                    if (!banglaPhoneticBufferValid(inputConnection)) {
+                        resetBanglaPhonetic()
                     } else {
-                        val bangla = BanglaPhoneticEngine.transliterate(banglaPhoneticBuffer.toString())
-                        inputConnection.setComposingRegion(end - previousRenderedLength, end)
-                        inputConnection.setComposingText(bangla, 1)
-                        banglaPhoneticRenderedLength = bangla.length
+                        val previousRenderedLength = banglaPhoneticRenderedLength
+                        val end = banglaPhoneticEnd(inputConnection)
+                        val region = banglaPhoneticComposingRange(end, previousRenderedLength)
+                        if (region == null) {
+                            resetBanglaPhonetic()
+                        } else {
+                            banglaPhoneticBuffer.deleteCharAt(banglaPhoneticBuffer.length - 1)
+                            if (banglaPhoneticBuffer.isEmpty()) {
+                                inputConnection.setComposingRegion(region.first, region.last)
+                                inputConnection.setComposingText("", 1)
+                                inputConnection.finishComposingText()
+                                banglaPhoneticRendered = ""
+                                banglaPhoneticRenderedLength = 0
+                            } else {
+                                val bangla = BanglaPhoneticEngine.transliterate(banglaPhoneticBuffer.toString())
+                                inputConnection.setComposingRegion(region.first, region.last)
+                                inputConnection.setComposingText(bangla, 1)
+                                banglaPhoneticRendered = bangla
+                                banglaPhoneticRenderedLength = bangla.length
+                            }
+                            return
+                        }
                     }
-                    return
                 }
                 val selectedText = inputConnection.getSelectedText(0)
                 if (TextUtils.isEmpty(selectedText)) {
@@ -441,13 +471,24 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
                     val isBufferChar = (codeChar in 'a'..'z' || codeChar in 'A'..'Z' || codeChar in '0'..'9') ||
                         codeChar in ".,$^:%/\\`;!?"
                     if (isBufferChar) {
-                        banglaPhoneticBuffer.append(codeChar)
-                        val bangla = BanglaPhoneticEngine.transliterate(banglaPhoneticBuffer.toString())
-                        val end = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text?.length ?: 0
-                        inputConnection.setComposingRegion(end - banglaPhoneticRenderedLength, end)
-                        inputConnection.setComposingText(bangla, 1)
-                        banglaPhoneticRenderedLength = bangla.length
-                        return
+                        if (!banglaPhoneticBufferValid(inputConnection)) {
+                            resetBanglaPhonetic()
+                        } else {
+                            val previousRenderedLength = banglaPhoneticRenderedLength
+                            val end = banglaPhoneticEnd(inputConnection)
+                            val region = banglaPhoneticComposingRange(end, previousRenderedLength)
+                            if (region == null) {
+                                resetBanglaPhonetic()
+                            } else {
+                                banglaPhoneticBuffer.append(codeChar)
+                                val bangla = BanglaPhoneticEngine.transliterate(banglaPhoneticBuffer.toString())
+                                inputConnection.setComposingRegion(region.first, region.last)
+                                inputConnection.setComposingText(bangla, 1)
+                                banglaPhoneticRendered = bangla
+                                banglaPhoneticRenderedLength = bangla.length
+                                return
+                            }
+                        }
                     } else {
                         finishBanglaPhonetic()
                     }
@@ -546,6 +587,7 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
     }
 
     override fun onText(text: String) {
+        finishBanglaPhonetic()
         currentInputConnection?.commitText(text, 1)
     }
 
@@ -590,6 +632,26 @@ class SimpleKeyboardIME : InputMethodService(), OnKeyboardActionListener, Shared
 
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        if (banglaPhoneticActive() && banglaPhoneticBuffer.isNotEmpty()) {
+            val ic = currentInputConnection
+            val before = ic?.getTextBeforeCursor(maxOf(1, banglaPhoneticRenderedLength), 0)
+            when (
+                banglaPhoneticSelection(
+                    composing = true,
+                    candidatesStart = candidatesStart,
+                    candidatesEnd = candidatesEnd,
+                    newSelStart = newSelStart,
+                    newSelEnd = newSelEnd,
+                    renderedLength = banglaPhoneticRenderedLength,
+                    textBeforeCursor = before,
+                    lastRendered = banglaPhoneticRendered
+                )
+            ) {
+                BanglaPhoneticAction.FINISH -> finishBanglaPhonetic()
+                BanglaPhoneticAction.RESET -> resetBanglaPhonetic()
+                BanglaPhoneticAction.NONE -> Unit
+            }
+        }
         if (newSelStart == newSelEnd) {
             keyboardView?.closeClipboardManager()
         }
