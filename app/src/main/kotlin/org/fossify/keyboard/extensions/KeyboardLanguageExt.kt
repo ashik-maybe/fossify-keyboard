@@ -8,6 +8,7 @@ import org.fossify.keyboard.helpers.LANGUAGE_ARABIC
 import org.fossify.keyboard.helpers.LANGUAGE_BELARUSIAN_CYRL
 import org.fossify.keyboard.helpers.LANGUAGE_BELARUSIAN_LATN
 import org.fossify.keyboard.helpers.LANGUAGE_BENGALI
+import org.fossify.keyboard.helpers.LANGUAGE_BENGALI_BSTI
 import org.fossify.keyboard.helpers.LANGUAGE_BULGARIAN
 import org.fossify.keyboard.helpers.LANGUAGE_CENTRAL_KURDISH
 import org.fossify.keyboard.helpers.LANGUAGE_CHUVASH
@@ -68,6 +69,7 @@ fun Context.getKeyboardLanguageText(language: Int): String {
         LANGUAGE_BELARUSIAN_CYRL -> "${getString(R.string.translation_belarusian)} (Cyrillic)"
         LANGUAGE_BELARUSIAN_LATN -> "${getString(R.string.translation_belarusian)} (Latin)"
         LANGUAGE_BENGALI -> getString(R.string.translation_bengali)
+        LANGUAGE_BENGALI_BSTI -> "${getString(R.string.translation_bengali)} (BSTI)"
         LANGUAGE_BULGARIAN -> getString(R.string.translation_bulgarian)
         LANGUAGE_CENTRAL_KURDISH -> getString(R.string.translation_central_kurdish)
         LANGUAGE_CHUVASH -> getString(R.string.translation_chuvash)
